@@ -206,6 +206,7 @@ func (i *Info) SetChars(fontFile io.Reader, allChar string, startIndex int, reDr
 		//i.CharNum = uint16(len(i.DrawSize))
 	}
 	if !noReDraw {
+		ascent := i.FontFace.Metrics().Ascent.Floor()
 		for index := 0; index < int(i.CharNum); index++ {
 			var char rune
 			if index < startIndex || index >= startIndex+len(chars) {
@@ -219,7 +220,7 @@ func (i *Info) SetChars(fontFile io.Reader, allChar string, startIndex int, reDr
 			}
 			// i.FontMap[char] = uint16(index)
 			i.setCharMapping(index, char)
-			_, advance, ok := i.FontFace.GlyphBounds(char)
+			bounds, advance, ok := i.FontFace.GlyphBounds(char)
 
 			if !ok {
 				glog.Fatalf("字体文件中不存在的字符 %v %v\n", string(char), index)
@@ -231,9 +232,23 @@ func (i *Info) SetChars(fontFile io.Reader, allChar string, startIndex int, reDr
 			if char == 32 || w == 0 {
 				w = uint8(i.FontSize)
 			}
-			//i.DrawSize[index].X = uint8(bounds.Min.X.Floor())
+			xOff := bounds.Min.X.Floor()
+			if xOff < 0 {
+				xOff = 0
+			} else if xOff > 255 {
+				xOff = 255
+			}
+			// DrawSize.Y 在游戏中按有符号 int8 解释（如 -1 对应 0xFF），基准为 Ascent.Floor()
+			yOff := ascent + bounds.Min.Y.Floor()
+			if yOff < -128 {
+				yOff = -128
+			} else if yOff > 127 {
+				yOff = 127
+			}
+			i.DrawSize[index].X = uint8(xOff)
 			i.DrawSize[index].W = w
-			i.DrawSize[index].Y = 0
+			i.DrawSize[index].Y = uint8(int8(yOff))
+			i.UnicodeSize[char].X = uint8(xOff)
 			i.UnicodeSize[char].W = w
 
 		}
