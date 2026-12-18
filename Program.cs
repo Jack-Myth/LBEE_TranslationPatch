@@ -539,6 +539,7 @@
                         translationUpdater.ApplyToDisk();
                         TextMappingPath = translationUpdater.LatestTextMappingPath;
                         ImageMappingPath = translationUpdater.LatestImageMappingPath;
+                        Console.WriteLine("翻译下载完毕。");
                     }
                     else
                     {
