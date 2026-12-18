@@ -444,7 +444,12 @@
 #endif
                 }
             }
-            Console.WriteLine("《Little Busters! English Edition》汉化程序 ——By JackMyth\n");
+
+            using (var translationUpdater = new TranslationUpdater(TextMappingPath, ImageMappingPath, TMPPath))
+            {
+                translationUpdater.StartBackgroundCheckAndDownload();
+
+                Console.WriteLine("《Little Busters! English Edition》汉化程序 ——By JackMyth\n");
             Console.WriteLine("参考了来自LittleBusters贴吧的翻译文本，替换了原有的英文。仅支持Steam正式版本。");
             Console.WriteLine("应用补丁后切换至英文即可看到汉化翻译。\n");
             Console.WriteLine("若发现文本错误或遗漏，或汉化后游戏存在Bug，请访问 https://github.com/Jack-Myth/LBEE_TranslationPatch 并提交Issue，欢迎讨论。\n");
@@ -474,7 +479,87 @@
             }
             Console.CursorLeft = 0;
             Console.WriteLine("若已阅读上述说明，请按任意键开始汉化流程。");
-            Console.ReadKey();
+            Console.ReadKey(true);
+
+            // 若后台检查尚未结束（例如跳过了30秒等待），短暂等待检查结果
+            if (translationUpdater.State == UpdaterState.Checking)
+            {
+                translationUpdater.WaitForCheckResult(TimeSpan.FromSeconds(5));
+            }
+
+            if (translationUpdater.HasUpdates &&
+                translationUpdater.State != UpdaterState.Failed &&
+                translationUpdater.State != UpdaterState.Cancelled)
+            {
+                Console.Write("检测到翻译更新，是否下载？(Y/N): ");
+                bool useLatestTranslation = false;
+                while (true)
+                {
+                    var key = Console.ReadKey(true).Key;
+                    if (key == ConsoleKey.Y)
+                    {
+                        Console.WriteLine("Y");
+                        useLatestTranslation = true;
+                        break;
+                    }
+                    if (key == ConsoleKey.N)
+                    {
+                        Console.WriteLine("N");
+                        useLatestTranslation = false;
+                        break;
+                    }
+                }
+
+                if (useLatestTranslation)
+                {
+                    bool showedProgress = false;
+                    while (translationUpdater.State == UpdaterState.Downloading)
+                    {
+                        string fileName = translationUpdater.CurrentFileName;
+                        int completed = translationUpdater.CompletedCount;
+                        int total = translationUpdater.TotalToDownload;
+                        Console.Write("\r" + new string(' ', Console.CursorLeft));
+                        Console.CursorLeft = 0;
+                        Console.Write($"更新:{fileName}[{completed}/{total}]");
+                        showedProgress = true;
+                        Thread.Sleep(100);
+                    }
+
+                    translationUpdater.WaitForCompletion();
+
+                    if (translationUpdater.State == UpdaterState.Completed)
+                    {
+                        if (showedProgress && translationUpdater.TotalToDownload > 0)
+                        {
+                            Console.Write("\r" + new string(' ', Console.CursorLeft));
+                            Console.CursorLeft = 0;
+                            Console.WriteLine($"更新:{translationUpdater.CurrentFileName}[{translationUpdater.TotalToDownload}/{translationUpdater.TotalToDownload}]");
+                        }
+
+                        translationUpdater.ApplyToDisk();
+                        TextMappingPath = translationUpdater.LatestTextMappingPath;
+                        ImageMappingPath = translationUpdater.LatestImageMappingPath;
+                    }
+                    else
+                    {
+                        if (showedProgress)
+                        {
+                            Console.WriteLine();
+                        }
+                        Console.WriteLine("翻译更新下载失败，将使用本地翻译。");
+                    }
+                }
+                else
+                {
+                    translationUpdater.Cancel();
+                }
+            }
+            else
+            {
+                translationUpdater.Cancel();
+            }
+            }
+
             if(!Path.Exists(LBEEGamePath))
             {
                 LBEE_EXE = Select_LBEEEXE();

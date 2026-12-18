@@ -10,10 +10,6 @@ Copy-Item .\Files .\bin\Release\net10.0\publish\LBEE_TranslationPatch\ -Recurse
 Copy-Item .\TextMapping .\bin\Release\net10.0\publish\LBEE_TranslationPatch\ -Recurse
 Copy-Item .\ImageMapping .\bin\Release\net10.0\publish\LBEE_TranslationPatch\ -Recurse
 
-$ProgramStrArray = ConvertFrom-Json (Get-Content ".\bin\Release\net10.0\publish\LBEE_TranslationPatch\TextMapping\`$PROGRAM.json" -Raw)
-$ProgramStrArray[0].Target = $ProgramStrArray[0].Target.TrimEnd('`n')+"`n`n汉化补丁版本："+[DateTime]::Now.ToString("yyyy.MM.dd")
-$ProgramStrArray | ConvertTo-Json | Set-Content ".\bin\Release\net10.0\publish\LBEE_TranslationPatch\TextMapping\`$PROGRAM.json" -Encoding utf8
-
 $Images = Get-ChildItem .\ImageMapping -Recurse -File
 $IgnoreImgs = @()
 foreach($Image in $Images)
